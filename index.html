@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LicaFlex Command Center — Implementation View</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: #F4F1EA;
+    color: #2A2A2A;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .serif { font-family: Georgia, "Times New Roman", serif; }
+  .label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #B8985C;
+    font-weight: 700;
+  }
+  .muted { color: #7A7A7A; }
+  .accent { color: #B8985C; }
+
+  /* Top bar */
+  .topbar {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E0D5;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand h1 { font-family: Georgia, serif; font-size: 18px; font-weight: normal; color: #1A1A1A; }
+  .brand .sublabel { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #B8985C; font-weight: 700; }
+  .topbar-right { display: flex; align-items: center; gap: 20px; font-size: 12px; color: #7A7A7A; }
+  .pill { background: #F4F1EA; padding: 5px 10px; border: 1px solid #E5E0D5; font-size: 11px; }
+
+  /* Tab nav */
+  .tabnav {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E5E0D5;
+    padding: 0 32px;
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .tab {
+    padding: 14px 16px;
+    font-size: 12px;
+    color: #7A7A7A;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    font-family: inherit;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .tab:hover { color: #2A2A2A; }
+  .tab.active { color: #1A1A1A; border-bottom-color: #B8985C; font-weight: 600; }
+  .tab .num { color: #B8985C; font-weight: 700; margin-right: 6px; }
+
+  /* Main */
+  main { max-width: 1180px; margin: 0 auto; padding: 32px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .section-head { margin-bottom: 24px; }
+  .section-head h2 { font-family: Georgia, serif; font-size: 28px; font-weight: normal; color: #1A1A1A; margin-bottom: 6px; }
+  .section-head .caption { font-size: 13px; color: #7A7A7A; font-style: italic; }
+  .methodology-banner {
+    background: #FAF8F2;
+    border-left: 3px solid #B8985C;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+    font-size: 13px;
+    color: #2A2A2A;
+  }
+  .methodology-banner strong { color: #B8985C; text-transform: uppercase; letter-spacing: 1.5px; font-size: 10px; font-weight: 700; display: block; margin-bottom: 4px; }
+
+  /* Cards */
+  .grid { display: grid; gap: 16px; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .card {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    padding: 20px;
+  }
+  .card-title { font-family: Georgia, serif; font-size: 16px; font-weight: normal; color: #1A1A1A; margin-bottom: 6px; }
+  .card-sub { font-size: 11px; color: #B8985C; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 12px; }
+  .card-body { font-size: 13px; color: #2A2A2A; line-height: 1.6; }
+
+  /* Section 1: Overview */
+  .audience-card { padding: 28px 24px; text-align: left; }
+  .audience-card .icon { font-size: 24px; margin-bottom: 12px; color: #B8985C; }
+  .audience-card h3 { font-family: Georgia, serif; font-size: 17px; font-weight: normal; color: #1A1A1A; margin-bottom: 6px; }
+  .audience-card .role { font-size: 11px; color: #B8985C; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 14px; }
+  .audience-card p { font-size: 13px; color: #2A2A2A; line-height: 1.65; }
+
+  /* Forms */
+  .form-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+  .form-tab {
+    padding: 8px 16px;
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    font-size: 12px;
+    color: #7A7A7A;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .form-tab.active { background: #1A1A1A; color: #FFFFFF; border-color: #1A1A1A; }
+  .form-section { display: none; }
+  .form-section.active { display: block; }
+  .form-section .card { margin-bottom: 14px; }
+  .form-field { margin-bottom: 14px; }
+  .form-field label { display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #7A7A7A; font-weight: 600; margin-bottom: 6px; }
+  .form-field .answer { background: #FAF8F2; padding: 10px 12px; font-size: 13px; color: #2A2A2A; min-height: 36px; border: 1px solid #EFEAE0; }
+  .form-field .answer.placeholder { color: #B8B0A0; font-style: italic; }
+  .threshold-row { display: grid; grid-template-columns: 1fr 100px 1fr; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 12px; }
+  .threshold-row .alert-name { color: #1A1A1A; font-weight: 500; }
+  .threshold-row .threshold-input { background: #FAF8F2; padding: 6px 10px; border: 1px solid #EFEAE0; font-size: 12px; text-align: center; }
+  .threshold-row .threshold-note { color: #7A7A7A; font-size: 11px; }
+  .voice-memo {
+    background: #FAF8F2;
+    border: 1px dashed #B8985C;
+    padding: 18px;
+    text-align: center;
+    font-size: 12px;
+    color: #7A7A7A;
+  }
+  .voice-memo .play { display: inline-flex; align-items: center; gap: 8px; color: #1A1A1A; font-weight: 600; }
+
+  /* Section 3: Live capture split */
+  .capture-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .transcript {
+    background: #1A1A1A;
+    color: #E5E5E5;
+    padding: 20px;
+    font-size: 12px;
+    line-height: 1.7;
+    height: 480px;
+    overflow-y: auto;
+  }
+  .transcript .speaker { color: #B8985C; font-weight: 700; }
+  .transcript .timestamp { color: #6A6A6A; font-size: 10px; margin-right: 8px; }
+  .transcript p { margin-bottom: 10px; }
+  .capture-fields { display: flex; flex-direction: column; gap: 12px; }
+  .capture-fields .card { padding: 14px 16px; }
+  .capture-fields .card-sub { margin-bottom: 8px; }
+  .capture-fields .field-item {
+    font-size: 12px;
+    padding: 6px 8px;
+    background: #FAF8F2;
+    margin-bottom: 4px;
+    border-left: 2px solid #B8985C;
+    color: #2A2A2A;
+  }
+  .capture-fields .field-item.tangent { border-left-color: #7A7A7A; opacity: 0.85; }
+  .capture-fields .field-item.tangent::before { content: "→ parking lot · "; color: #7A7A7A; font-style: italic; font-size: 11px; }
+  .recording { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #7A7A7A; padding: 8px 12px; background: #1A1A1A; color: #E5E5E5; margin-bottom: 12px; }
+  .recording .dot { width: 8px; height: 8px; background: #E94B4B; border-radius: 50%; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Section 4: Playback layers */
+  .layer-tabs { display: flex; gap: 0; border: 1px solid #E5E0D5; margin-bottom: 18px; background: #FFFFFF; }
+  .layer-tab {
+    flex: 1;
+    padding: 14px 16px;
+    background: #FFFFFF;
+    border: none;
+    border-right: 1px solid #E5E0D5;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: #7A7A7A;
+  }
+  .layer-tab:last-child { border-right: none; }
+  .layer-tab.active { background: #F4F1EA; color: #1A1A1A; }
+  .layer-tab .layer-num { font-family: Georgia, serif; font-size: 22px; display: block; color: #B8985C; margin-bottom: 4px; }
+  .layer-tab .layer-name { font-weight: 600; }
+  .layer-tab .layer-meta { font-size: 11px; color: #7A7A7A; margin-top: 2px; }
+  .layer-tab.active .layer-meta { color: #2A2A2A; }
+  .layer-content { display: none; }
+  .layer-content.active { display: block; }
+  .flow-step {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .flow-step .step-num { font-family: Georgia, serif; color: #B8985C; font-size: 18px; min-width: 24px; }
+  .flow-step .step-body { flex: 1; }
+  .flow-step .step-title { color: #1A1A1A; font-weight: 600; margin-bottom: 3px; }
+  .flow-step .step-detail { color: #7A7A7A; font-size: 12px; }
+  .flow-step.removed { opacity: 0.55; }
+  .flow-step.removed .step-title { text-decoration: line-through; color: #7A7A7A; }
+  .flow-step.removed::after {
+    content: "→ moved to exception library";
+    font-size: 11px;
+    color: #B8985C;
+    font-style: italic;
+    align-self: center;
+  }
+  .rationale {
+    background: #FAF8F2;
+    border-left: 2px solid #B8985C;
+    padding: 8px 12px;
+    margin-top: 4px;
+    font-size: 11px;
+    color: #2A2A2A;
+    font-style: italic;
+  }
+  .rationale strong { color: #B8985C; font-style: normal; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; font-size: 10px; margin-right: 6px; }
+  .exception {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+  }
+  .exception .ex-name { font-weight: 600; color: #1A1A1A; font-size: 13px; margin-bottom: 4px; }
+  .exception .ex-handling { font-size: 12px; color: #2A2A2A; }
+  .exception .ex-handling strong { color: #B8985C; text-transform: uppercase; letter-spacing: 1px; font-size: 10px; font-weight: 700; margin-right: 6px; }
+  .signoff-bar {
+    background: #1A1A1A;
+    color: #FFFFFF;
+    padding: 18px 24px;
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .signoff-bar .signoff-text { font-size: 13px; }
+  .signoff-bar .signoff-text strong { color: #B8985C; }
+  .signoff-bar button {
+    background: #B8985C;
+    color: #1A1A1A;
+    border: none;
+    padding: 10px 22px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  /* Section 5: Volume sampling */
+  .counter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+  .counter {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    padding: 24px 20px;
+    text-align: left;
+  }
+  .counter .counter-label { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: #7A7A7A; font-weight: 600; margin-bottom: 10px; }
+  .counter .counter-number { font-family: Georgia, serif; font-size: 36px; color: #1A1A1A; line-height: 1; }
+  .counter .counter-number .target { color: #B8985C; font-size: 22px; }
+  .counter .counter-bar { background: #F4F1EA; height: 4px; margin-top: 10px; position: relative; }
+  .counter .counter-bar-fill { background: #B8985C; height: 100%; }
+  .upload-zone {
+    background: #FFFFFF;
+    border: 2px dashed #B8985C;
+    padding: 36px;
+    text-align: center;
+    color: #7A7A7A;
+    font-size: 13px;
+  }
+  .upload-zone strong { color: #1A1A1A; }
+
+  /* Section 6: BRD generator */
+  .brd-action {
+    background: #FFFFFF;
+    border: 1px solid #E5E0D5;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .brd-action .brd-text { font-size: 13px; color: #2A2A2A; }
+  .brd-action .brd-text strong { color: #1A1A1A; }
+  .brd-action button { background: #1A1A1A; color: #B8985C; border: none; padding: 12px 24px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .brd-output { background: #FFFFFF; border: 1px solid #E5E0D5; padding: 28px; font-family: "Courier New", monospace; font-size: 12px; line-height: 1.7; }
+  .brd-output h4 { font-family: Georgia, serif; font-size: 15px; color: #1A1A1A; margin: 16px 0 6px 0; font-weight: normal; }
+  .brd-output h4:first-child { margin-top: 0; }
+  .brd-output .brd-meta { font-size: 11px; color: #7A7A7A; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #EFEAE0; }
+  .brd-output ul { margin-left: 20px; }
+
+  /* Section 7: Catalog */
+  .catalog-filters { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .filter-chip { background: #FFFFFF; border: 1px solid #E5E0D5; padding: 6px 12px; font-size: 11px; color: #7A7A7A; cursor: pointer; }
+  .filter-chip.active { background: #1A1A1A; color: #FFFFFF; border-color: #1A1A1A; }
+  .catalog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .catalog-card { background: #FFFFFF; border: 1px solid #E5E0D5; padding: 18px; cursor: pointer; transition: border-color 0.15s; }
+  .catalog-card:hover { border-color: #B8985C; }
+  .catalog-card .cat-tag { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #B8985C; font-weight: 700; margin-bottom: 6px; }
+  .catalog-card .cat-title { font-family: Georgia, serif; font-size: 15px; color: #1A1A1A; margin-bottom: 4px; }
+  .catalog-card .cat-meta { font-size: 11px; color: #7A7A7A; margin-bottom: 10px; }
+  .catalog-card .cat-stats { display: flex; gap: 12px; font-size: 11px; color: #2A2A2A; }
+  .catalog-card .cat-stats span strong { color: #B8985C; }
+
+  /* Section 8: Workback */
+  .workback-phase { background: #FFFFFF; border: 1px solid #E5E0D5; margin-bottom: 14px; }
+  .workback-phase .phase-header { padding: 16px 20px; border-bottom: 1px solid #E5E0D5; display: flex; align-items: center; justify-content: space-between; }
+  .workback-phase.future .phase-header { opacity: 0.7; }
+  .workback-phase .phase-title { display: flex; align-items: center; gap: 12px; }
+  .workback-phase .phase-name { font-family: Georgia, serif; font-size: 17px; color: #1A1A1A; }
+  .workback-phase .phase-status { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; padding: 3px 10px; font-weight: 700; }
+  .status-active { background: #B8985C; color: #1A1A1A; }
+  .status-scoped { background: #FAF8F2; color: #B8985C; border: 1px solid #B8985C; }
+  .status-roadmap { background: #F4F1EA; color: #7A7A7A; border: 1px solid #E5E0D5; }
+  .phase-body { padding: 16px 20px; }
+  .phase-timeline { display: flex; gap: 4px; margin-bottom: 14px; }
+  .phase-timeline .week {
+    flex: 1;
+    text-align: center;
+    padding: 8px 4px;
+    background: #FAF8F2;
+    font-size: 10px;
+    color: #7A7A7A;
+    border-top: 3px solid #E5E0D5;
+  }
+  .phase-timeline .week.done { border-top-color: #B8985C; background: #FFFFFF; color: #1A1A1A; }
+  .phase-timeline .week.now { border-top-color: #B8985C; background: #B8985C; color: #1A1A1A; font-weight: 700; }
+  .phase-agents { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .phase-agent {
+    background: #F4F1EA;
+    border: 1px solid #E5E0D5;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: #2A2A2A;
+  }
+  .phase-agent.live { background: #1A1A1A; color: #B8985C; border-color: #1A1A1A; }
+  .phase-agent.scoped { border-style: dashed; }
+  .phase-meta { font-size: 11px; color: #7A7A7A; }
+
+  /* Section 9: Agent identity */
+  .identity-grid { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+  .identity-card { background: #FFFFFF; border: 1px solid #E5E0D5; padding: 28px; }
+  .agent-avatar {
+    width: 80px;
+    height: 80px;
+    background: #1A1A1A;
+    color: #B8985C;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Georgia, serif;
+    font-size: 32px;
+    margin-bottom: 16px;
+  }
+  .agent-name { font-family: Georgia, serif; font-size: 22px; color: #1A1A1A; margin-bottom: 4px; }
+  .agent-email { font-family: "Courier New", monospace; font-size: 12px; color: #B8985C; margin-bottom: 16px; }
+  .agent-meta { font-size: 12px; color: #7A7A7A; line-height: 1.6; }
+  .identity-rules .rule-row {
+    border-bottom: 1px solid #EFEAE0;
+    padding: 14px 0;
+    display: grid;
+    grid-template-columns: 140px 1fr 160px;
+    gap: 16px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .identity-rules .rule-row:last-child { border-bottom: none; }
+  .identity-rules .rule-type { font-weight: 600; color: #1A1A1A; }
+  .identity-rules .rule-desc { color: #2A2A2A; }
+  .identity-rules .rule-from { background: #FAF8F2; padding: 6px 10px; font-family: "Courier New", monospace; font-size: 11px; text-align: center; color: #1A1A1A; }
+  .identity-rules .rule-row.future { opacity: 0.6; }
+  .identity-rules .rule-row.future .rule-from { background: #F4F1EA; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="sublabel">handl.io</span>
+    <h1>LicaFlex Command Center · Implementation</h1>
+  </div>
+  <div class="topbar-right">
+    <span class="pill">Pilot · Week 2 of 6</span>
+    <span>Bonnie Charter · Operator: Jenn S.</span>
+  </div>
+</div>
+
+<nav class="tabnav">
+  <button class="tab active" data-section="s1"><span class="num">01</span>Overview</button>
+  <button class="tab" data-section="s2"><span class="num">02</span>Async intake</button>
+  <button class="tab" data-section="s3"><span class="num">03</span>Live capture</button>
+  <button class="tab" data-section="s4"><span class="num">04</span>Playback &amp; sign-off</button>
+  <button class="tab" data-section="s5"><span class="num">05</span>Volume sampling</button>
+  <button class="tab" data-section="s6"><span class="num">06</span>BRD generator</button>
+  <button class="tab" data-section="s7"><span class="num">07</span>Blueprint catalog</button>
+  <button class="tab" data-section="s8"><span class="num">08</span>Workback</button>
+  <button class="tab" data-section="s9"><span class="num">09</span>Agent identity</button>
+</nav>
+
+<main>
+
+<!-- SECTION 1: OVERVIEW -->
+<section class="section active" id="s1">
+  <div class="section-head">
+    <h2 class="serif">One tool, three audiences.</h2>
+    <p class="caption">What used to take three tools, a Word doc, and a translation seam happens here.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · why this exists</strong>
+    The implementation tool is the product, not a side benefit. Every stage of the rollout — intake, capture, distillation, sign-off, build spec, post-go-live tracking — happens in one place, governed by the same Human-In-The-Loop principle as the agents themselves.
+  </div>
+  <div class="grid grid-3">
+    <div class="card audience-card">
+      <div class="icon serif">◐</div>
+      <div class="role">For the end user</div>
+      <h3 class="serif">Bonnie sees</h3>
+      <p>Her process honored AND improved. Voice memo on day one. Live sessions she leaves feeling heard. A three-layer playback that proves nothing was cut, only catalogued. A sign-off button she actually wants to press.</p>
+    </div>
+    <div class="card audience-card">
+      <div class="icon serif">◑</div>
+      <div class="role">For the delivery team</div>
+      <h3 class="serif">Handl runs</h3>
+      <p>Async intake auto-summarized into a Context Briefing. Live sessions transcribed and structured in real time. Blueprint library surfacing similar past maps. Workback dashboard with phase gates, sponsor sign-offs, risks. One tool, every engagement.</p>
+    </div>
+    <div class="card audience-card">
+      <div class="icon serif">◕</div>
+      <div class="role">For the build team</div>
+      <h3 class="serif">Tech reads BRDs</h3>
+      <p>Auto-generated agent build specs from end-user-approved happy path + exception library. Inputs, outputs, exception handling, examples, success criteria. No translation seam. No interpretation calls Bonnie never approved.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 2: ASYNC INTAKE -->
+<section class="section" id="s2">
+  <div class="section-head">
+    <h2 class="serif">Pre-discovery async intake.</h2>
+    <p class="caption">Week -1 · Async-first. Respect for time. Live sessions start at session 2, not session 1.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · upside / risk</strong>
+    Done well: operator walks in 60% loaded; live sessions go straight to nuance; sponsor's KPIs and alert thresholds are already drafted. Skipped: first 30 min of every live session is wasted on context, and the Intelligence Cadence ships with generic thresholds the sponsor disengages from.
+  </div>
+  <div class="form-tabs">
+    <button class="form-tab active" data-form="f-sponsor">Sponsor (CFO)</button>
+    <button class="form-tab" data-form="f-user">End user (Bonnie)</button>
+    <button class="form-tab" data-form="f-it">IT</button>
+  </div>
+
+  <div class="form-section active" id="f-sponsor">
+    <div class="card">
+      <div class="card-sub">Standard · 7 questions</div>
+      <div class="form-field">
+        <label>The single problem this agent must solve. If we got it right, what changes?</label>
+        <div class="answer">Bonnie stops firefighting and the next $20M of sales doesn't require another CS hire. The bottleneck moves from her to the production floor — which is what we want.</div>
+      </div>
+      <div class="form-field">
+        <label>What success looks like at week 6 / day 90 / year 1.</label>
+        <div class="answer">Week 6: Bonnie handling 2x volume with HITL on every send. Day 90: Phase 2 production agents scoped. Year 1: ~$460K net value realized; LicaFlex is the AI case study Joseph shows at industry events.</div>
+      </div>
+      <div class="form-field">
+        <label>Tolerance for shadow mode duration.</label>
+        <div class="answer">One full week. Bonnie has to feel it before she trusts it.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-sub">Intelligence Cadence · threshold draft · ~15 min</div>
+      <p style="font-size:12px; color:#7A7A7A; margin-bottom:12px;">Refined in Week 1 working session and editable anytime via the tool with audit trail.</p>
+      <div class="threshold-row" style="border-bottom:1px solid #EFEAE0; padding-bottom:6px; margin-bottom:10px;">
+        <span class="alert-name" style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#7A7A7A;">Alert</span>
+        <span style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#7A7A7A; text-align:center;">Threshold</span>
+        <span style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:#7A7A7A;">Notes</span>
+      </div>
+      <div class="threshold-row">
+        <span class="alert-name">Cash flow breach</span>
+        <span class="threshold-input">&lt; 30 days</span>
+        <span class="threshold-note">Operating cash runway below 30 days</span>
+      </div>
+      <div class="threshold-row">
+        <span class="alert-name">Large invoice overdue</span>
+        <span class="threshold-input">&gt; $50K · 45d</span>
+        <span class="threshold-note">Single invoice over $50K aged past 45 days</span>
+      </div>
+      <div class="threshold-row">
+        <span class="alert-name">Sales pipeline cliff</span>
+        <span class="threshold-input">&gt; 20% drop</span>
+        <span class="threshold-note">Week-over-week pipeline value drop</span>
+      </div>
+      <div class="threshold-row">
+        <span class="alert-name">Client sentiment shift</span>
+        <span class="threshold-input">2 neg / 7d</span>
+        <span class="threshold-note">Two negative-sentiment touchpoints in 7 days</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section" id="f-user">
+    <div class="card">
+      <div class="card-sub">End user · 12 questions</div>
+      <div class="form-field">
+        <label>Describe your day in 10 sentences. Great day vs. hard day.</label>
+        <div class="answer">Great day: I get to inbox zero by 11, no fires, all my quotes go out same day. Hard day: orders backed up from yesterday, two brokers calling for revised quotes, and Fatima flagging three new customer records I haven't set up yet. Most days are hard days.</div>
+      </div>
+      <div class="form-field">
+        <label>The 3 tasks you'd most want help with.</label>
+        <div class="answer">1) Drafting order acknowledgements (every one is bespoke). 2) Pulling material costs for broker RFQs. 3) Setting up new customers in Globe Tech — it's 12 fields and I always miss one.</div>
+      </div>
+      <div class="form-field">
+        <label>The 1 task you'd never give up.</label>
+        <div class="answer">Talking to brokers directly when something's wrong. They trust me, not the system.</div>
+      </div>
+      <div class="form-field">
+        <label>Optional · 2-3 min voice memo walking through one recent customer interaction in your own words.</label>
+        <div class="voice-memo">
+          <div class="play">▶ &nbsp;bonnie_walkthrough_07may.m4a · 2:41</div>
+          <div style="margin-top:6px; font-size:11px;">"OK so this morning Ranbar sent through the usual three SKUs but for one of them they want a tighter gauge…"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section" id="f-it">
+    <div class="card">
+      <div class="card-sub">IT · 8 questions</div>
+      <div class="form-field">
+        <label>Systems inventory and access mode.</label>
+        <div class="answer">Globe Tech (industry-specific ERP, REST API), Microsoft 365 (Outlook, Excel, Teams), HighJump (WMS, manual export only), no formal CRM.</div>
+      </div>
+      <div class="form-field">
+        <label>Data residency / security constraints.</label>
+        <div class="answer">Customer pricing data must stay in tenant. SOC 2 not required but valued. No third-party LLM training on our data.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 3: LIVE CAPTURE -->
+<section class="section" id="s3">
+  <div class="section-head">
+    <h2 class="serif">Live session capture.</h2>
+    <p class="caption">Week 1-2 · The tool listens. The operator translates. Tech reads the recording later — never speaks in front of the end user.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · what's happening</strong>
+    Recording running. Auto-transcription on. The right-side panel populates structured fields in real time as Bonnie describes her workflow — process steps, exceptions, terminology, and tangents that belong in future-phase agents auto-route to a parking lot so this session stays focused on the Email Agent.
+  </div>
+  <div class="capture-grid">
+    <div>
+      <div class="recording"><span class="dot"></span>RECORDING · Session 2 of 2 · Email Agent · 00:23:14</div>
+      <div class="transcript">
+        <p><span class="timestamp">00:19:42</span><span class="speaker">JENN (operator):</span> So when Ranbar sends one of those weekly orders, walk me through what happens from the moment the email lands.</p>
+        <p><span class="timestamp">00:19:51</span><span class="speaker">BONNIE:</span> OK. So it comes in usually around 8 AM. I'll see the subject line, I know it's Ranbar even before I open it. The body has three SKUs, sometimes four, with quantities. I copy each SKU into Globe Tech and check it against last quarter's run rate.</p>
+        <p><span class="timestamp">00:20:14</span><span class="speaker">JENN:</span> Why the run rate check?</p>
+        <p><span class="timestamp">00:20:17</span><span class="speaker">BONNIE:</span> Because Ranbar always reorders the same items but the quantities drift. If they ask for 60% more than usual I need to flag it for Eric — could be a real surge or a typo. Last September they meant 4,000 and typed 40,000. We caught it.</p>
+        <p><span class="timestamp">00:20:43</span><span class="speaker">JENN:</span> And the gauge thing you mentioned in the voice memo?</p>
+        <p><span class="timestamp">00:20:47</span><span class="speaker">BONNIE:</span> Right, so for one of the SKUs they sometimes want a tighter gauge than what's in the system. It's a verbal arrangement with their buyer. Not in Globe Tech. I just know.</p>
+        <p><span class="timestamp">00:21:08</span><span class="speaker">JENN:</span> That kind of tribal knowledge — that's exactly what we need to capture. Anyone else have customers with custom gauges?</p>
+        <p><span class="timestamp">00:21:14</span><span class="speaker">BONNIE:</span> Yeah, three or four. Mostly the small brokers.</p>
+        <p><span class="timestamp">00:21:22</span><span class="speaker">JENN:</span> Good. We'll list those by customer in the exception library so the agent knows. While we're here — anything about how production scheduling affects what you tell Ranbar?</p>
+        <p><span class="timestamp">00:21:35</span><span class="speaker">BONNIE:</span> Oh yes. I check the floor calendar in HighJump before I confirm the date. Eric usually rebuilds it Monday morning so I never confirm a date on Mondays before 10 AM.</p>
+        <p><span class="timestamp">00:21:48</span><span class="speaker">JENN:</span> That's a Production Calendar agent question — Phase 2. I'm parking it.</p>
+      </div>
+    </div>
+    <div class="capture-fields">
+      <div class="card">
+        <div class="card-sub">Process steps captured · 11</div>
+        <div class="field-item">Subject line recognition by sender</div>
+        <div class="field-item">SKU + quantity extraction from email body</div>
+        <div class="field-item">Globe Tech lookup against last-quarter run rate</div>
+        <div class="field-item">Variance flag if &gt; 60% off historical</div>
+        <div class="field-item">Floor calendar (HighJump) check pre-confirmation</div>
+      </div>
+      <div class="card">
+        <div class="card-sub">Exceptions captured · 6</div>
+        <div class="field-item">Custom gauge agreements (off-system, per-customer)</div>
+        <div class="field-item">Typo guardrail · quantity &gt; 10x historical</div>
+        <div class="field-item">Monday-AM confirmations · production calendar rebuild</div>
+      </div>
+      <div class="card">
+        <div class="card-sub">Client terminology · 4</div>
+        <div class="field-item">"Gauge" = material thickness spec</div>
+        <div class="field-item">"Run rate" = quarterly volume baseline per SKU</div>
+        <div class="field-item">"The floor" = active production schedule</div>
+      </div>
+      <div class="card">
+        <div class="card-sub">Future-phase tangents · auto-parked</div>
+        <div class="field-item tangent">Production calendar visibility → Phase 2 · Production Calendar Agent</div>
+        <div class="field-item tangent">Eric's Monday rebuild routine → Phase 4 · Eric's Chief of Staff</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 4: PLAYBACK -->
+<section class="section" id="s4">
+  <div class="section-head">
+    <h2 class="serif">Playback &amp; sign-off · three layers.</h2>
+    <p class="caption">Late Week 2 · Bonnie sees her process honored AND improved. Nothing was cut. Everything was named.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · the trust moment</strong>
+    This is the strongest emotional moment of the rollout. Bonnie reviews three views in sequence: <strong>captured-as-is</strong> (full fidelity, nothing missing), <strong>happy path</strong> (the simplified workflow the agent will automate, with one-line rationale per simplification), and <strong>exception library</strong> (every case that didn't make the happy path, named and handled). She signs off on all three. The exception library is the trust device — it proves nothing was cut, only catalogued.
+  </div>
+  <div class="layer-tabs">
+    <button class="layer-tab" data-layer="L1">
+      <span class="layer-num serif">01</span>
+      <span class="layer-name">Captured as-is</span>
+      <span class="layer-meta">Full fidelity · 17 steps · 6 exceptions noted inline</span>
+    </button>
+    <button class="layer-tab active" data-layer="L2">
+      <span class="layer-num serif">02</span>
+      <span class="layer-name">Happy path</span>
+      <span class="layer-meta">For the agent · 9 steps · ~65% of captured</span>
+    </button>
+    <button class="layer-tab" data-layer="L3">
+      <span class="layer-num serif">03</span>
+      <span class="layer-name">Exception library</span>
+      <span class="layer-meta">8 named exceptions · explicit handling</span>
+    </button>
+  </div>
+
+  <div class="layer-content" id="L1">
+    <div class="flow-step"><span class="step-num serif">01</span><div class="step-body"><div class="step-title">Recognize sender from subject line</div><div class="step-detail">Bonnie identifies regular customer by visual pattern before opening email.</div></div></div>
+    <div class="flow-step"><span class="step-num serif">02</span><div class="step-body"><div class="step-title">Open email and parse SKUs + quantities</div><div class="step-detail">3-4 SKUs typical, quantities vary.</div></div></div>
+    <div class="flow-step removed"><span class="step-num serif">03</span><div class="step-body"><div class="step-title">Manually type each SKU into Globe Tech</div><div class="step-detail">Currently 30-45 seconds per SKU.</div></div></div>
+    <div class="flow-step"><span class="step-num serif">04</span><div class="step-body"><div class="step-title">Look up last-quarter run rate per SKU</div><div class="step-detail">Cross-reference against historical baseline.</div></div></div>
+    <div class="flow-step"><span class="step-num serif">05</span><div class="step-body"><div class="step-title">Flag variance &gt; 60% off historical</div><div class="step-detail">Could be real surge or typo — escalate to Eric.</div></div></div>
+    <div class="flow-step removed"><span class="step-num serif">06</span><div class="step-body"><div class="step-title">Re-check spelling on every SKU</div><div class="step-detail">Habit from a 2024 incident.</div></div></div>
+    <p class="muted" style="font-size:11px; text-align:center; padding:14px;">…11 more steps captured in full fidelity. Click "Happy path" to see what the agent will automate.</p>
+  </div>
+
+  <div class="layer-content active" id="L2">
+    <div class="flow-step"><span class="step-num serif">01</span><div class="step-body"><div class="step-title">Recognize sender + parse order content</div><div class="step-detail">Agent identifies customer pattern, extracts SKUs and quantities from email body.</div><div class="rationale"><strong>Rationale</strong>Steps 01-02 of captured merged · single agent task</div></div></div>
+    <div class="flow-step"><span class="step-num serif">02</span><div class="step-body"><div class="step-title">Globe Tech lookup · validate against run rate</div><div class="step-detail">Pulls last-quarter baseline, flags variance threshold.</div><div class="rationale"><strong>Rationale</strong>Manual typing (captured step 03) replaced by API call · 30-45 sec per SKU eliminated</div></div></div>
+    <div class="flow-step"><span class="step-num serif">03</span><div class="step-body"><div class="step-title">Flag &gt; 60% variance for human review</div><div class="step-detail">Surge-or-typo escalation to Eric via Slack.</div></div></div>
+    <div class="flow-step"><span class="step-num serif">04</span><div class="step-body"><div class="step-title">Check exception library for customer-specific rules</div><div class="step-detail">Custom gauge, pricing, terms.</div><div class="rationale"><strong>Rationale</strong>Was tribal knowledge · now explicit and queryable</div></div></div>
+    <div class="flow-step"><span class="step-num serif">05</span><div class="step-body"><div class="step-title">Draft Globe Tech entry + customer acknowledgement</div><div class="step-detail">Both drafted in parallel. Tone matched to customer history.</div></div></div>
+    <div class="flow-step"><span class="step-num serif">06</span><div class="step-body"><div class="step-title">Bonnie reviews and sends</div><div class="step-detail">HITL on every send. Target review time: under 2 min.</div></div></div>
+  </div>
+
+  <div class="layer-content" id="L3">
+    <div class="exception"><div class="ex-name">Custom gauge agreements</div><div class="ex-handling"><strong>Handling</strong>Library lookup against customer ID. 4 known customers (Ranbar, Bayfield, McCart, Lithos). Agent retrieves verbal-arrangement spec and includes in Globe Tech entry. Bonnie reviews before send.</div></div>
+    <div class="exception"><div class="ex-name">Typo guardrail · quantity &gt; 10x historical</div><div class="ex-handling"><strong>Handling</strong>Agent does NOT draft. Flags to Eric directly with proposed clarifying email to customer. Bonnie copied for visibility.</div></div>
+    <div class="exception"><div class="ex-name">Monday-morning confirmations before production calendar refresh</div><div class="ex-handling"><strong>Handling</strong>Agent pauses send queue Monday 8-10 AM EST. Drafts ready for Bonnie review at 10:00.</div></div>
+    <div class="exception"><div class="ex-name">Verbal price agreements off-system</div><div class="ex-handling"><strong>Handling</strong>Library lookup by customer. Agent flags if pricing differs from Globe Tech standard. HITL required regardless.</div></div>
+    <div class="exception"><div class="ex-name">Broker-direct callbacks (Bonnie keeps these)</div><div class="ex-handling"><strong>Handling</strong>Agent routes all phone messages and "call me" emails directly to Bonnie. Never auto-drafts a callback.</div></div>
+    <div class="exception"><div class="ex-name">First order from a new customer</div><div class="ex-handling"><strong>Handling</strong>Triggers Onboarding Agent. Email Agent stands down until new customer record exists.</div></div>
+    <div class="exception"><div class="ex-name">Cancelled or held production · delay notification</div><div class="ex-handling"><strong>Handling</strong>Agent drafts proactive delay email to affected customers within 10 min of production hold. Bonnie reviews.</div></div>
+    <div class="exception"><div class="ex-name">Multi-SKU order with one SKU out of stock</div><div class="ex-handling"><strong>Handling</strong>Agent drafts partial acknowledgement + ETA note for the missing SKU. HITL required.</div></div>
+  </div>
+
+  <div class="signoff-bar">
+    <div class="signoff-text">Sign-off required on all three layers · <strong>Bonnie Charter</strong> · captured ✓ · happy path ✓ · exception library —</div>
+    <button>Approve exception library</button>
+  </div>
+</section>
+
+<!-- SECTION 5: VOLUME SAMPLING -->
+<section class="section" id="s5">
+  <div class="section-head">
+    <h2 class="serif">Volume sampling.</h2>
+    <p class="caption">Parallel to playback · Real artifacts, not abstractions. Agents learn from 50 real emails, not a synthetic one.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · why this matters</strong>
+    Process maps describe the happy path. Agents learn from <em>examples</em>. We collect real artifacts in parallel with playback so the build phase has the training set it needs on day one. Tagged by agent type, indexed in the blueprint catalog, anonymized for cross-client pattern learning.
+  </div>
+  <div class="counter-grid">
+    <div class="counter">
+      <div class="counter-label">Inbound order emails</div>
+      <div class="counter-number">47<span class="target"> / 50</span></div>
+      <div class="counter-bar"><div class="counter-bar-fill" style="width:94%;"></div></div>
+    </div>
+    <div class="counter">
+      <div class="counter-label">Broker RFQs</div>
+      <div class="counter-number">18<span class="target"> / 20</span></div>
+      <div class="counter-bar"><div class="counter-bar-fill" style="width:90%;"></div></div>
+    </div>
+    <div class="counter">
+      <div class="counter-label">SKU sheets</div>
+      <div class="counter-number">10<span class="target"> / 10</span></div>
+      <div class="counter-bar"><div class="counter-bar-fill" style="width:100%;"></div></div>
+    </div>
+  </div>
+  <div class="upload-zone">
+    <strong>Drop files or paste email content here</strong><br>
+    Auto-tagged by agent type · PII auto-redacted before storage · added to blueprint catalog on completion
+  </div>
+</section>
+
+<!-- SECTION 6: BRD GENERATOR -->
+<section class="section" id="s6">
+  <div class="section-head">
+    <h2 class="serif">BRD generator.</h2>
+    <p class="caption">End of Week 2 · From end-user-approved process to tech-readable spec in one click. No translation seam.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · the seam we eliminate</strong>
+    The most expensive failure mode in agent build is the gap between what the business said and what tech built. The tool emits the BRD directly from the signed-off happy path and exception library — the spec the build team reads is the spec the end user approved.
+  </div>
+  <div class="brd-action">
+    <div class="brd-text"><strong>Email &amp; Communication Agent</strong> · happy path + exception library signed off by Bonnie Charter on May 21, 2026</div>
+    <button>Regenerate BRD</button>
+  </div>
+  <div class="brd-output">
+    <div class="brd-meta">AGENT BRD · email-comms-agent-v1.0 · LicaFlex Packaging · Generated May 21, 2026 14:32 EST · Approved source: layer-2 + layer-3 (signed off by Bonnie Charter)</div>
+
+    <h4>Purpose</h4>
+    Parse inbound customer orders, draft Globe Tech entries and customer acknowledgements, draft proactive delay notifications. HITL on every send.
+
+    <h4>Inputs</h4>
+    <ul>
+      <li>Inbound email (Outlook · CS shared inbox)</li>
+      <li>Globe Tech read access · customer record, SKU master, last-quarter run rate</li>
+      <li>HighJump read access · floor calendar (read-only, Monday-AM pause)</li>
+      <li>Exception library · 8 named exceptions, queryable by customer ID + condition</li>
+    </ul>
+
+    <h4>Outputs</h4>
+    <ul>
+      <li>Draft Globe Tech entry (Bonnie reviews + commits)</li>
+      <li>Draft acknowledgement email (Bonnie reviews + sends from her account)</li>
+      <li>Variance flag to Eric via Slack when quantity &gt; 60% historical baseline</li>
+      <li>Hard-stop flag to Eric when quantity &gt; 10x historical baseline (no draft generated)</li>
+    </ul>
+
+    <h4>Exception handling</h4>
+    <ul>
+      <li>8 named exceptions per signed-off library (Section 4 · layer 3)</li>
+      <li>Each exception has explicit routing: HITL, auto-route to specific human, or stand-down</li>
+      <li>New unrecognized pattern → flag to Handl operator for library update</li>
+    </ul>
+
+    <h4>Examples</h4>
+    47 inbound emails, 18 RFQs, 10 SKU sheets indexed and tagged for training. See Volume Sampling (Section 05).
+
+    <h4>Success criteria</h4>
+    <ul>
+      <li>7/10-quality first draft on 90% of inbound emails (shadow week)</li>
+      <li>Bonnie's review time per email &lt; 2 min by week 6</li>
+      <li>Zero HITL-skipped sends</li>
+      <li>Variance flag accuracy &gt; 95% (true positive)</li>
+    </ul>
+
+    <h4>Identity (see Section 09)</h4>
+    Internal: aria@licaflex.com · audit trail enabled · External send: FROM Bonnie Charter (HITL governs) · disclosed AI signature: not applicable Phase 1.
+  </div>
+</section>
+
+<!-- SECTION 7: BLUEPRINT CATALOG -->
+<section class="section" id="s7">
+  <div class="section-head">
+    <h2 class="serif">Blueprint catalog.</h2>
+    <p class="caption">Every engagement makes the next one faster. Pilot #3 starts 60% pre-populated from #1 and #2.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · the compounding moat</strong>
+    Every signed-off process map, exception library, and example set deposits into the catalog. Anonymized patterns surface when a similar engagement starts. The Email Agent for the next manufacturing CS team begins with ~80% of the structure pre-filled — Handl's blueprint, not a template Bonnie has to validate from scratch.
+  </div>
+  <div class="catalog-filters">
+    <button class="filter-chip active">All</button>
+    <button class="filter-chip">Email &amp; Communication</button>
+    <button class="filter-chip">Quoting</button>
+    <button class="filter-chip">Onboarding</button>
+    <button class="filter-chip">Production</button>
+    <button class="filter-chip">Manufacturing</button>
+    <button class="filter-chip">Distribution</button>
+  </div>
+  <div class="catalog-grid">
+    <div class="catalog-card">
+      <div class="cat-tag">Email &amp; Comms · Manufacturing CS</div>
+      <div class="cat-title serif">LicaFlex Packaging</div>
+      <div class="cat-meta">Active pilot · May 2026 · v1.0</div>
+      <div class="cat-stats"><span><strong>9</strong> happy steps</span><span><strong>8</strong> exceptions</span><span><strong>47</strong> examples</span></div>
+    </div>
+    <div class="catalog-card">
+      <div class="cat-tag">Email &amp; Comms · Industrial Distribution</div>
+      <div class="cat-title serif">[Pilot #2 — anonymized]</div>
+      <div class="cat-meta">Active pilot · May 2026 · v1.0</div>
+      <div class="cat-stats"><span><strong>11</strong> happy steps</span><span><strong>6</strong> exceptions</span><span><strong>52</strong> examples</span></div>
+    </div>
+    <div class="catalog-card" style="opacity:0.55;">
+      <div class="cat-tag">Email &amp; Comms · Manufacturing CS</div>
+      <div class="cat-title serif">Pilot #3 · pre-populated</div>
+      <div class="cat-meta">Drafted from LicaFlex blueprint · awaiting kickoff</div>
+      <div class="cat-stats"><span><strong>9</strong> happy steps</span><span><strong>~6</strong> exceptions</span><span><strong>0</strong> examples</span></div>
+    </div>
+    <div class="catalog-card">
+      <div class="cat-tag">Quoting · Manufacturing CS</div>
+      <div class="cat-title serif">LicaFlex Packaging</div>
+      <div class="cat-meta">In build · v0.8</div>
+      <div class="cat-stats"><span><strong>7</strong> happy steps</span><span><strong>5</strong> exceptions</span><span><strong>18</strong> examples</span></div>
+    </div>
+    <div class="catalog-card">
+      <div class="cat-tag">Onboarding · Manufacturing CS</div>
+      <div class="cat-title serif">LicaFlex Packaging</div>
+      <div class="cat-meta">In build · v0.6</div>
+      <div class="cat-stats"><span><strong>5</strong> happy steps</span><span><strong>4</strong> exceptions</span><span><strong>10</strong> examples</span></div>
+    </div>
+    <div class="catalog-card" style="opacity:0.55;">
+      <div class="cat-tag">Production Calendar · Manufacturing</div>
+      <div class="cat-title serif">Pattern library</div>
+      <div class="cat-meta">Phase 2 reference · curated from tangents</div>
+      <div class="cat-stats"><span><strong>~12</strong> happy steps</span><span><strong>~10</strong> exceptions</span><span><strong>—</strong></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 8: WORKBACK -->
+<section class="section" id="s8">
+  <div class="section-head">
+    <h2 class="serif">Workback dashboard.</h2>
+    <p class="caption">One plan, four phases. Today's pilot is also tomorrow's foundation.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · the long view</strong>
+    The dashboard tracks the current pilot in detail (status, deliverables, sponsor sign-offs, risks) while keeping Phase 2-4 visible. Phase 2 conversation isn't a separate sales motion — it's a gate built into Day 90 of the pilot, with scoped agents waiting on the same workback view the client has been watching since week 1.
+  </div>
+
+  <div class="workback-phase">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-name serif">Phase 1 · Command Center + CS Agents</span>
+      </div>
+      <span class="phase-status status-active">Active · Week 2 of 6</span>
+    </div>
+    <div class="phase-body">
+      <div class="phase-timeline">
+        <div class="week done">W-1<br>intake</div>
+        <div class="week done">W1<br>kickoff + install</div>
+        <div class="week now">W2<br>mapping + sign-off</div>
+        <div class="week">W3<br>build</div>
+        <div class="week">W4<br>build</div>
+        <div class="week">W5<br>shadow</div>
+        <div class="week">W6<br>go-live</div>
+        <div class="week">D30/60/90</div>
+      </div>
+      <div class="phase-agents">
+        <span class="phase-agent live">Command Center · live</span>
+        <span class="phase-agent">Email Agent · in build</span>
+        <span class="phase-agent">Quoting Agent · in build</span>
+        <span class="phase-agent">Onboarding Agent · in build</span>
+      </div>
+      <div class="phase-meta">Sponsor: Joseph (CFO) · Champions: Bonnie, Fatima · Single POC: Jenn S. · Next gate: Bonnie sign-off on exception library (Section 04)</div>
+    </div>
+  </div>
+
+  <div class="workback-phase future">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-name serif">Phase 2 · Production Agents</span>
+      </div>
+      <span class="phase-status status-scoped">Scoped · Triggered Day 90</span>
+    </div>
+    <div class="phase-body">
+      <div class="phase-agents">
+        <span class="phase-agent scoped">Production Calendar</span>
+        <span class="phase-agent scoped">OEE &amp; Asset Utilization</span>
+        <span class="phase-agent scoped">Schedule Optimization</span>
+      </div>
+      <div class="phase-meta">Sequenced to land alongside Line 3 commissioning. Tangents captured during Phase 1 already pre-populating the Production Calendar map (3 captured this week — see Section 03).</div>
+    </div>
+  </div>
+
+  <div class="workback-phase future">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-name serif">Phase 3 · Commercial Growth</span>
+      </div>
+      <span class="phase-status status-roadmap">Roadmap · Post Line 3</span>
+    </div>
+    <div class="phase-body">
+      <div class="phase-agents">
+        <span class="phase-agent scoped">AI CRM + Call Capture</span>
+        <span class="phase-agent scoped">Inactive Customer Re-engagement</span>
+        <span class="phase-agent scoped">Sales Lead Intelligence</span>
+      </div>
+      <div class="phase-meta">Activates once Line 3 unlocks capacity. 200-300 dormant accounts already in ERP; segmentation pre-scored against the Command Center customer graph.</div>
+    </div>
+  </div>
+
+  <div class="workback-phase future">
+    <div class="phase-header">
+      <div class="phase-title">
+        <span class="phase-name serif">Phase 4 · Executive Leverage</span>
+      </div>
+      <span class="phase-status status-roadmap">Roadmap · Year 2</span>
+    </div>
+    <div class="phase-body">
+      <div class="phase-agents">
+        <span class="phase-agent scoped">Joseph's Chief of Staff</span>
+        <span class="phase-agent scoped">Eric's Chief of Staff</span>
+        <span class="phase-agent scoped">Dashboarding Agent</span>
+      </div>
+      <div class="phase-meta">Personal AI layered on top of the Command Center foundation. Eric's Chief of Staff already partially scoped from Phase 1 tangents (Monday production rebuild routine).</div>
+    </div>
+  </div>
+</section>
+
+<!-- SECTION 9: AGENT IDENTITY -->
+<section class="section" id="s9">
+  <div class="section-head">
+    <h2 class="serif">Agent identity.</h2>
+    <p class="caption">Internal names build relationships. External identity respects the customer. HITL governs the FROM line.</p>
+  </div>
+  <div class="methodology-banner">
+    <strong>Methodology · the principle</strong>
+    The human who clicked send is the human who sent. Disclosed AI is fine. Pretending to be a human is the line. Half-disclosed — Bonnie's name on a draft Bonnie didn't actually read — is the worst position, and the one regulators are increasingly closing in on.
+  </div>
+  <div class="identity-grid">
+    <div class="identity-card">
+      <div class="agent-avatar serif">A</div>
+      <div class="agent-name serif">Aria</div>
+      <div class="agent-email">aria@licaflex.com</div>
+      <div class="agent-meta">
+        <strong style="color:#1A1A1A;">Email &amp; Communication Agent · LicaFlex</strong><br>
+        Built · May 2026 · v1.0<br>
+        Owned by · Bonnie Charter<br>
+        Permissions · Globe Tech (read), HighJump (read), Outlook (draft only), Slack (notify Eric)<br>
+        Audit trail · enabled · every action logged
+      </div>
+    </div>
+    <div class="identity-card identity-rules">
+      <div class="card-sub">Identity rules by send class</div>
+      <div class="rule-row">
+        <div class="rule-type">Customer ack</div>
+        <div class="rule-desc">Draft generated by Aria · reviewed by Bonnie · sent from Bonnie's account. HITL governs.</div>
+        <div class="rule-from">FROM: Bonnie</div>
+      </div>
+      <div class="rule-row">
+        <div class="rule-type">Broker RFQ response</div>
+        <div class="rule-desc">Draft generated by Aria · reviewed by Bonnie · sent from Bonnie's account.</div>
+        <div class="rule-from">FROM: Bonnie</div>
+      </div>
+      <div class="rule-row">
+        <div class="rule-type">Internal Slack flag</div>
+        <div class="rule-desc">Variance alerts and stand-down notifications. Sent from Aria with audit trail.</div>
+        <div class="rule-from">FROM: Aria</div>
+      </div>
+      <div class="rule-row future">
+        <div class="rule-type">Shipment delay (routine)</div>
+        <div class="rule-desc">Once accuracy threshold met (Day 60+), autonomous send with clear AI disclosure in signature.</div>
+        <div class="rule-from">FROM: Aria<br><span style="font-size:9px; color:#7A7A7A;">(future · Day 60+)</span></div>
+      </div>
+      <div class="rule-row future">
+        <div class="rule-type">High-stakes customer comms</div>
+        <div class="rule-desc">Never autonomous. HITL forever. Bonnie reads, Bonnie sends.</div>
+        <div class="rule-from">FROM: Bonnie<br><span style="font-size:9px; color:#7A7A7A;">(permanent)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+  // Tab navigation
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.section;
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById(target).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  // Form sub-tabs (Section 2)
+  document.querySelectorAll('.form-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.form;
+      document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(target).classList.add('active');
+    });
+  });
+
+  // Playback layer tabs (Section 4)
+  document.querySelectorAll('.layer-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.layer;
+      document.querySelectorAll('.layer-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.layer-content').forEach(c => c.classList.remove('active'));
+      document.getElementById(target).classList.add('active');
+    });
+  });
+</script>
+
+</body>
+</html>
